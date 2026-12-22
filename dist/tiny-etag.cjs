@@ -355,14 +355,26 @@ class ETag {
 		// Prefer the documented Host header; fall back to the server's
 		// listening address via the public address() API rather than the
 		// undocumented _connectionKey internal.
-		const host = arg.headers.host || this.address(arg),
-			url = host === void 0 ? void 0 : new URL(`http://${host}${arg.url}`);
+		const host = arg.headers.host || this.address(arg);
 
-		if (url === void 0) {
+		if (host === void 0 || this.validHost(host) === false) {
 			throw new Error("Unable to determine request host for ETag cache key");
 		}
 
+		const url = new URL(`http://${host}${arg.url}`);
+
 		return url;
+	}
+
+	/**
+	 * Validates a host string against the characters permitted in a
+	 * URL authority per RFC 9110 section 12.5.1: no spaces, control
+	 * characters, or characters that would break URL parsing.
+	 * @param {string} arg - The host string to validate
+	 * @returns {boolean} True if the host is well-formed
+	 */
+	validHost(arg) {
+		return typeof arg === STRING && arg.length > INT_0 && /^[^\s\x00-\x1f\x7f]+$/.test(arg);
 	}
 
 	/**
