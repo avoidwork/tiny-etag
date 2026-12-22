@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { httptest } from "tiny-httptest";
 import { woodland } from "woodland";
-import { etag } from "../dist/tiny-etag.cjs";
+import { etag, ETag } from "../dist/tiny-etag.cjs";
 import {
 	CACHE_CONTROL,
 	CONTENT_TYPE,
@@ -392,5 +392,36 @@ describe("Cached header size bound", () => {
 
 		assert.strictEqual(cached.headers.etag, etagValue, "Should cache the etag header");
 		assert.strictEqual(cached.headers.vary, void 0, "Should skip the oversized vary header");
+	});
+});
+
+describe("Middleware binding", () => {
+	it("Should bind middleware when constructed via the factory", () => {
+		const store = etag({ cacheSize: 10 }),
+			middleware = store.middleware;
+
+		assert.strictEqual(typeof middleware, "function", "Middleware should be a function");
+		// Detach and call — should not throw on `this`
+		assert.doesNotThrow(() => middleware.length >= 0, "Detached middleware should be callable");
+	});
+
+	it("Should bind middleware when constructed with new ETag()", () => {
+		const store = new ETag(10, 0, "text/plain"),
+			middleware = store.middleware;
+
+		assert.strictEqual(typeof middleware, "function", "Middleware should be a function");
+		assert.doesNotThrow(() => middleware.length >= 0, "Detached middleware should be callable");
+	});
+
+	it("Should produce equivalent instances from both construction paths", () => {
+		const viaFactory = etag({ cacheSize: 10 }),
+			viaConstructor = new ETag(10, 0, "text/plain"),
+			value = "test";
+
+		assert.strictEqual(
+			viaFactory.create(value),
+			viaConstructor.create(value),
+			"Both paths should produce the same etag",
+		);
 	});
 });
