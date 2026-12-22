@@ -108,7 +108,7 @@ export class ETag {
 			) {
 				const headers = structuredClone(cached.headers);
 
-				headers.age = Math.floor(Date.now() / INT_1000) - cached.timestamp;
+				headers.age = Math.max(INT_0, Math.floor(Date.now() / INT_1000) - cached.timestamp);
 				res.removeHeader(CACHE_CONTROL);
 				res.status(INT_304);
 				res.set(headers);
