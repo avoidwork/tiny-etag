@@ -14,6 +14,8 @@ export const TEXT_PLAIN = "text/plain";
 export const INT_DEFAULT_CACHE = 1e3;
 // Maximum length (in characters) of a cached header value
 export const MAX_HEADER_SIZE = 8192;
+// Maximum aggregate length (in characters) of all cached header values per entry
+export const MAX_HEADERS_SIZE = 32768;
 // Numeric constants: zero, HTTP status codes, and the ms divisor for timestamps
 export const INT_0 = 0;
 export const INT_200 = 200;

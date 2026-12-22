@@ -21,6 +21,8 @@ const TEXT_PLAIN = "text/plain";
 const INT_DEFAULT_CACHE = 1e3;
 // Maximum length (in characters) of a cached header value
 const MAX_HEADER_SIZE = 8192;
+// Maximum aggregate length (in characters) of all cached header values per entry
+const MAX_HEADERS_SIZE = 32768;
 // Numeric constants: zero, HTTP status codes, and the ms divisor for timestamps
 const INT_0 = 0;
 const INT_200 = 200;
@@ -445,17 +447,29 @@ class ETag {
 
 		state.headers = Object.keys(state.headers)
 			.filter((i) => this.keep(i.toLowerCase()))
-			.reduce((a, v) => {
-				const value = state.headers[v];
+			.reduce(
+				(a, v) => {
+					const value = state.headers[v];
 
-				// Bound each cached header value so a single oversized
-				// header cannot bloat the cache without limit.
-				if (typeof value === STRING && value.length <= MAX_HEADER_SIZE) {
-					a[v] = value;
-				}
+					// Bound each cached header value so a single oversized
+					// header cannot bloat the cache without limit, and cap
+					// the aggregate size so an entry with many headers near
+					// the per-value bound cannot exhaust memory either.
+					if (
+						typeof value === STRING &&
+						value.length <= MAX_HEADER_SIZE &&
+						a.total + value.length <= MAX_HEADERS_SIZE
+					) {
+						a[v] = value;
+						a.total += value.length;
+					}
 
-				return a;
-			}, {});
+					return a;
+				},
+				{ total: INT_0 },
+			);
+
+		delete state.headers.total;
 
 		this.cache.set(key, state);
 
