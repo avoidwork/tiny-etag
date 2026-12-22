@@ -24,7 +24,7 @@ import {
 	PRIVATE,
 	RANGE,
 	S_MAXAGE_0,
-	SHA1,
+	SHA256,
 	STRING,
 	TEXT_PLAIN,
 	VARY,
@@ -54,7 +54,7 @@ export class ETag {
 
 		const input = `${serialized}_${mimetype}`;
 
-		return createHash(SHA1).update(input).digest(BASE64);
+		return createHash(SHA256).update(input).digest(BASE64);
 	}
 
 	keep(arg) {

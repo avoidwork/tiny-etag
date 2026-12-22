@@ -1,6 +1,6 @@
 // Hash algorithm for ETag digests
 export const BASE64 = "base64";
-export const SHA1 = "sha1";
+export const SHA256 = "sha256";
 // Cacheable response header names (filtered by ETag#keep)
 export const CACHE_CONTROL = "cache-control";
 export const CONTENT_LOCATION = "content-location";
