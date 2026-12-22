@@ -1006,3 +1006,32 @@ describe("Aggregate header size bound", () => {
 		assert.strictEqual(cached.headers.total, void 0, "Should not leak the total counter");
 	});
 });
+
+describe("Content-Location not cached", () => {
+	it("Should not cache content-location by default", () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/cl", "*/*"),
+			etagValue = store.create("cl"),
+			internalUri = "/internal/backend/path";
+
+		store.register(key, {
+			etag: etagValue,
+			headers: { etag: etagValue, "content-location": internalUri },
+			timestamp: 100,
+			sequence: 1,
+		});
+
+		const cached = store.cache.get(key);
+
+		assert.strictEqual(
+			cached.headers["content-location"],
+			void 0,
+			"Should not cache content-location",
+		);
+		assert.strictEqual(cached.headers.etag, etagValue, "Should still cache the etag");
+	});
+
+	it("Should not return true for content-location in keep()", () => {
+		assert.strictEqual(etagStore.keep("content-location"), false);
+	});
+});

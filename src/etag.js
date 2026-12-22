@@ -99,7 +99,6 @@ export class ETag {
 	keep(arg) {
 		return (
 			arg === CACHE_CONTROL ||
-			arg === CONTENT_LOCATION ||
 			arg === CONTENT_TYPE ||
 			arg === DATE ||
 			arg === ETAG ||

@@ -10,7 +10,6 @@ const BASE64 = "base64";
 const SHA256 = "sha256";
 // Cacheable response header names (filtered by ETag#keep)
 const CACHE_CONTROL = "cache-control";
-const CONTENT_LOCATION = "content-location";
 const DATE = "date";
 const ETAG = "etag";
 const EXPIRES = "expires";
@@ -115,7 +114,6 @@ class ETag {
 	keep(arg) {
 		return (
 			arg === CACHE_CONTROL ||
-			arg === CONTENT_LOCATION ||
 			arg === CONTENT_TYPE ||
 			arg === DATE ||
 			arg === ETAG ||
