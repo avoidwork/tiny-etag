@@ -24,6 +24,7 @@ import {
 	MAX_AGE_0,
 	MAX_FUTURE_SKEW,
 	MAX_HEADER_SIZE,
+	MAX_HEADERS_SIZE,
 	NO_CACHE,
 	NO_STORE,
 	PRIVATE,
@@ -430,17 +431,29 @@ export class ETag {
 
 		state.headers = Object.keys(state.headers)
 			.filter((i) => this.keep(i.toLowerCase()))
-			.reduce((a, v) => {
-				const value = state.headers[v];
+			.reduce(
+				(a, v) => {
+					const value = state.headers[v];
 
-				// Bound each cached header value so a single oversized
-				// header cannot bloat the cache without limit.
-				if (typeof value === STRING && value.length <= MAX_HEADER_SIZE) {
-					a[v] = value;
-				}
+					// Bound each cached header value so a single oversized
+					// header cannot bloat the cache without limit, and cap
+					// the aggregate size so an entry with many headers near
+					// the per-value bound cannot exhaust memory either.
+					if (
+						typeof value === STRING &&
+						value.length <= MAX_HEADER_SIZE &&
+						a.total + value.length <= MAX_HEADERS_SIZE
+					) {
+						a[v] = value;
+						a.total += value.length;
+					}
 
-				return a;
-			}, {});
+					return a;
+				},
+				{ total: INT_0 },
+			);
+
+		delete state.headers.total;
 
 		this.cache.set(key, state);
 

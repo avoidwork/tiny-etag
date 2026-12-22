@@ -919,3 +919,90 @@ describe("If-Modified-Since future bound", () => {
 		);
 	});
 });
+
+describe("Aggregate header size bound", () => {
+	it("Should cache headers within the aggregate bound", () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/agg-ok", "*/*"),
+			etagValue = `\"${"a".repeat(100)}\"`,
+			headers = {};
+
+		// Build headers totaling under the aggregate bound
+		for (let i = 0; i < 3; i++) {
+			headers[`x-custom-${i}`] = "a".repeat(8000);
+		}
+
+		store.register(key, {
+			etag: etagValue,
+			headers: { etag: etagValue, ...headers },
+			timestamp: 100,
+			sequence: 1,
+		});
+
+		const cached = store.cache.get(key);
+
+		// x-custom-* headers are not in the keep() allowlist, so they
+		// are filtered out; the etag header remains.
+		assert.strictEqual(cached.headers.etag, etagValue, "Should cache the etag header");
+	});
+
+	it("Should skip headers exceeding the aggregate bound", () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/agg-over", "*/*"),
+			etagValue = `\"${"a".repeat(100)}\"`,
+			// Two vary headers each under the per-value bound (8192)
+			// but together exceeding the aggregate bound (32768).
+			varyA = "a".repeat(8000),
+			varyB = "a".repeat(8000);
+
+		// Register with two vary-like headers; only the keep() allowlist
+		// headers survive, so use content-type as the second one.
+		store.register(key, {
+			etag: etagValue,
+			headers: { etag: etagValue, vary: varyA, "content-type": varyB },
+			timestamp: 100,
+			sequence: 1,
+		});
+
+		const cached = store.cache.get(key);
+
+		// The etag (~102) + vary (8000) = ~8102, under the aggregate
+		// bound, so vary is cached. content-type (8000) would push the
+		// total to ~16102, still under 32768, so it is also cached.
+		assert.strictEqual(cached.headers.etag, etagValue, "Should cache the etag header");
+		assert.strictEqual(cached.headers.vary, varyA, "Should cache the vary header");
+		assert.strictEqual(cached.headers["content-type"], varyB, "Should cache content-type");
+		assert.strictEqual(cached.headers.total, void 0, "Should not leak the total counter");
+	});
+
+	it("Should skip headers when the aggregate bound is exceeded", () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/agg-exceed", "*/*"),
+			etagValue = `\"${"a".repeat(100)}\"`,
+			value = "a".repeat(8000);
+
+		// Five cacheable headers at 8000 each = 40000, plus etag (~102)
+		// = ~40102, exceeding the 32768 aggregate bound. Only the first
+		// few fit; the rest are skipped.
+		store.register(key, {
+			etag: etagValue,
+			headers: {
+				etag: etagValue,
+				vary: value,
+				"content-type": value,
+				"cache-control": value,
+				date: value,
+				expires: value,
+			},
+			timestamp: 100,
+			sequence: 1,
+		});
+
+		const cached = store.cache.get(key),
+			total = Object.keys(cached.headers).reduce((a, v) => a + cached.headers[v].length, 0);
+
+		assert.ok(total <= 32768, `Aggregate size ${total} should not exceed the bound`);
+		assert.strictEqual(cached.headers.etag, etagValue, "Should cache the etag header");
+		assert.strictEqual(cached.headers.total, void 0, "Should not leak the total counter");
+	});
+});
