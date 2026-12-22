@@ -205,3 +205,49 @@ describe("If-None-Match parsing", () => {
 			.end();
 	});
 });
+
+describe("Concurrent registration race", () => {
+	it("Should not overwrite a newer entry with stale headers", () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/race", "*/*"),
+			oldEtag = store.create("old"),
+			newEtag = store.create("new");
+
+		// Register the newer entry first
+		store.register(key, {
+			etag: newEtag,
+			headers: { etag: newEtag, "content-type": "text/plain" },
+			timestamp: 100,
+			sequence: 2,
+		});
+
+		// A stale finish handler fires afterwards with an older sequence
+		store.register(key, {
+			etag: oldEtag,
+			headers: { etag: oldEtag, "content-type": "text/plain" },
+			timestamp: 100,
+			sequence: 1,
+		});
+
+		const cached = store.cache.get(key);
+
+		assert.strictEqual(cached.etag, newEtag, "Should keep the newer entry");
+	});
+
+	it("Should register normally when no newer entry exists", () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/fresh", "*/*"),
+			value = store.create("fresh");
+
+		store.register(key, {
+			etag: value,
+			headers: { etag: value, "content-type": "text/plain" },
+			timestamp: 100,
+			sequence: 1,
+		});
+
+		const cached = store.cache.get(key);
+
+		assert.strictEqual(cached.etag, value, "Should register the entry");
+	});
+});
