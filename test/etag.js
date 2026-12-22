@@ -326,3 +326,31 @@ describe("Age header clamping", () => {
 		assert.ok(age >= 60, "Age should reflect elapsed time for a past timestamp");
 	});
 });
+
+describe("parse() host resolution", () => {
+	it("Should parse a string URL", () => {
+		assert.strictEqual(etagStore.parse("https://example.com/").href, "https://example.com/");
+	});
+
+	it("Should use the Host header when present", () => {
+		const req = { headers: { host: "example.com" }, url: "/path" };
+
+		assert.strictEqual(etagStore.parse(req).href, "http://example.com/path");
+	});
+
+	it("Should fall back to the server address when Host is absent", () => {
+		const req = {
+			headers: {},
+			url: "/path",
+			socket: { server: { address: () => ({ address: "127.0.0.1", port: 8001 }) } },
+		};
+
+		assert.strictEqual(etagStore.parse(req).href, "http://127.0.0.1:8001/path");
+	});
+
+	it("Should throw when no host can be determined", () => {
+		const req = { headers: {}, url: "/path", socket: {} };
+
+		assert.throws(() => etagStore.parse(req), /Unable to determine request host/);
+	});
+});

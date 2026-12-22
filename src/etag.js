@@ -122,11 +122,27 @@ export class ETag {
 	}
 
 	parse(arg) {
-		return new URL(
-			typeof arg === STRING
-				? arg
-				: `http://${arg.headers.host || `localhost:${arg.socket.server._connectionKey.replace(/.*::/, "")}`}${arg.url}`,
-		);
+		if (typeof arg === STRING) {
+			return new URL(arg);
+		}
+
+		// Prefer the documented Host header; fall back to the server's
+		// listening address via the public address() API rather than the
+		// undocumented _connectionKey internal.
+		const host = arg.headers.host || this.address(arg),
+			url = host === void 0 ? void 0 : new URL(`http://${host}${arg.url}`);
+
+		if (url === void 0) {
+			throw new Error("Unable to determine request host for ETag cache key");
+		}
+
+		return url;
+	}
+
+	address(arg) {
+		const address = arg.socket?.server?.address?.();
+
+		return address === void 0 ? void 0 : `${address.address}:${address.port}`;
 	}
 
 	register(key, arg) {
