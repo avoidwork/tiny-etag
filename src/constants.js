@@ -11,7 +11,7 @@ export const VARY = "vary";
 // Default mimetype used when hashing request/response bodies
 export const TEXT_PLAIN = "text/plain";
 // Default cache size (1000 entries) when none is provided to etag()
-export const INT_DETAULT_CACHE = 1e3;
+export const INT_DEFAULT_CACHE = 1e3;
 // Maximum length (in characters) of a cached header value
 export const MAX_HEADER_SIZE = 8192;
 // Numeric constants: zero, HTTP status codes, and the ms divisor for timestamps
