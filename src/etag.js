@@ -104,7 +104,8 @@ export class ETag {
 
 	/**
 	 * Matches an If-None-Match header value against a cached etag,
-	 * supporting comma-separated lists and the wildcard per RFC 9110.
+	 * supporting comma-separated lists, the wildcard, and weak
+	 * comparison per RFC 9110 section 8.8.3.2.
 	 * @param {string|undefined} header - The If-None-Match header value
 	 * @param {string} etag - The cached etag to match against
 	 * @returns {boolean} True if the header matches the etag
@@ -118,7 +119,18 @@ export class ETag {
 			return true;
 		}
 
-		return header.split(",").some((candidate) => candidate.trim() === etag);
+		return header.split(",").some((candidate) => this.weakEqual(candidate.trim(), etag));
+	}
+
+	/**
+	 * Compares two etags using weak comparison: the W/ prefix is
+	 * ignored, so W/"abc" and "abc" represent the same entity.
+	 * @param {string} a - The first etag
+	 * @param {string} b - The second etag
+	 * @returns {boolean} True if the etags are weakly equal
+	 */
+	weakEqual(a, b) {
+		return a.replace(/^W\//, "") === b.replace(/^W\//, "");
 	}
 
 	/**

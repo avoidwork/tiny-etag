@@ -444,3 +444,25 @@ describe("HEAD request handling", () => {
 			.end();
 	});
 });
+
+describe("Weak etag comparison", () => {
+	it("Should match a weak etag against a strong one", () => {
+		assert.strictEqual(etagStore.matches(`W/${etagStoreValue}`, etagStoreValue), true);
+	});
+
+	it("Should match a strong etag against a weak one", () => {
+		assert.strictEqual(etagStore.matches(etagStoreValue, `W/${etagStoreValue}`), true);
+	});
+
+	it("Should match two weak etags", () => {
+		assert.strictEqual(etagStore.matches(`W/${etagStoreValue}`, `W/${etagStoreValue}`), true);
+	});
+
+	it("Should not match different etags", () => {
+		assert.strictEqual(etagStore.matches('W/"other"', etagStoreValue), false);
+	});
+
+	it("Should match a weak etag within a list", () => {
+		assert.strictEqual(etagStore.matches(`W/"other", W/${etagStoreValue}`, etagStoreValue), true);
+	});
+});
