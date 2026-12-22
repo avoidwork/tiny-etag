@@ -16,15 +16,14 @@
     "types"
   ],
   "scripts": {
-    "build": "npm run lint && rm -rf dist && npm run rollup && npm run mocha",
+    "build": "npm run lint && rm -rf dist && npm run rollup",
     "changelog": "auto-changelog -p",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=dist/** --test-coverage-exclude=test/** --test-reporter=spec test/*.js 2>&1 | grep -A 1000 \"start of coverage report\" > coverage.txt",
     "rollup": "rollup --config",
-    "fix": "eslint --fix *.js src/*.js test/*.js",
-    "lint": "eslint *.js src/*.js test/*.js",
-    "mocha": "nyc mocha test/*.js",
-    "types": "npx -p typescript tsc src/etag.js --declaration --allowJs --emitDeclarationOnly --outDir types",
-    "test": "npm run lint && npm run mocha",
-    "prepare": "husky install"
+    "fix": "oxlint --fix *.js src test && oxfmt *.js src test --write",
+    "lint": "oxlint *.js src test && oxfmt *.js src test --check",
+    "test": "npm run lint && node --test test/*.js",
+    "prepare": "husky"
   },
   "repository": {
     "type": "git",
@@ -52,13 +51,11 @@
   },
   "devDependencies": {
     "auto-changelog": "^2.4.0",
-    "eslint": "^8.49.0",
     "husky": "^9.0.2",
-    "mocha": "^11.0.1",
-    "nyc": "^18.0.0",
+    "oxfmt": "^0.75.0",
+    "oxlint": "^1.87.0",
     "rollup": "^4.0.0",
     "tiny-httptest": "^4.0.6",
-    "typescript": "^7.0.2",
     "woodland": "^22.1.0"
   }
 }
