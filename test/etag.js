@@ -852,3 +852,42 @@ describe("Default vary headers", () => {
 		assert.strictEqual(keyA, keyB, "Empty varyHeaders should not include authorization");
 	});
 });
+
+describe("Host header validation", () => {
+	it("Should accept a valid host", () => {
+		assert.strictEqual(etagStore.validHost("example.com"), true);
+		assert.strictEqual(etagStore.validHost("example.com:8080"), true);
+		assert.strictEqual(etagStore.validHost("127.0.0.1:8001"), true);
+	});
+
+	it("Should reject a host with spaces", () => {
+		assert.strictEqual(etagStore.validHost("example.com path"), false);
+	});
+
+	it("Should reject a host with control characters", () => {
+		assert.strictEqual(etagStore.validHost("example.com\x00"), false);
+		assert.strictEqual(etagStore.validHost("example.com\n"), false);
+		assert.strictEqual(etagStore.validHost("example.com\x1f"), false);
+	});
+
+	it("Should reject an empty host", () => {
+		assert.strictEqual(etagStore.validHost(""), false);
+	});
+
+	it("Should reject a non-string host", () => {
+		assert.strictEqual(etagStore.validHost(123), false);
+		assert.strictEqual(etagStore.validHost(void 0), false);
+	});
+
+	it("Should throw when the Host header contains spaces", () => {
+		const req = { headers: { host: "example.com path" }, url: "/" };
+
+		assert.throws(() => etagStore.parse(req), /Unable to determine request host/);
+	});
+
+	it("Should throw when the Host header contains control characters", () => {
+		const req = { headers: { host: "example.com\x00" }, url: "/" };
+
+		assert.throws(() => etagStore.parse(req), /Unable to determine request host/);
+	});
+});
