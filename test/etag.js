@@ -504,3 +504,52 @@ describe("Vary-aware cache keys", () => {
 		assert.strictEqual(key, etagStore.hash("https://example.com/", "gzip,en"));
 	});
 });
+
+describe("If-Modified-Since handling", () => {
+	it("Should return false when the header is absent", () => {
+		assert.strictEqual(etagStore.notModifiedSince({ headers: {} }, { timestamp: 100 }), false);
+	});
+
+	it("Should return false when the cached timestamp is absent", () => {
+		assert.strictEqual(
+			etagStore.notModifiedSince(
+				{ headers: { "if-modified-since": new Date().toUTCString() } },
+				{},
+			),
+			false,
+		);
+	});
+
+	it("Should return true when the resource is unmodified since the date", () => {
+		const past = Math.floor(Date.now() / 1000) - 3600,
+			since = new Date((past + 60) * 1000).toUTCString();
+
+		assert.strictEqual(
+			etagStore.notModifiedSince({ headers: { "if-modified-since": since } }, { timestamp: past }),
+			true,
+		);
+	});
+
+	it("Should return false when the resource was modified after the date", () => {
+		const future = Math.floor(Date.now() / 1000) + 3600,
+			since = new Date((future - 60) * 1000).toUTCString();
+
+		assert.strictEqual(
+			etagStore.notModifiedSince(
+				{ headers: { "if-modified-since": since } },
+				{ timestamp: future },
+			),
+			false,
+		);
+	});
+
+	it("Should return false for an unparseable date", () => {
+		assert.strictEqual(
+			etagStore.notModifiedSince(
+				{ headers: { "if-modified-since": "not-a-date" } },
+				{ timestamp: 100 },
+			),
+			false,
+		);
+	});
+});

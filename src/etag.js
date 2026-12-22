@@ -12,6 +12,7 @@ import {
 	FINISH,
 	GET,
 	HEAD,
+	IF_MODIFIED_SINCE,
 	IF_NONE_MATCH,
 	INT_0,
 	INT_1000,
@@ -134,6 +135,25 @@ export class ETag {
 	}
 
 	/**
+	 * Checks whether a request's If-Modified-Since header indicates
+	 * the cached resource is unmodified, per RFC 9110 section 13.2.2.
+	 * @param {object} req - The request object
+	 * @param {object} cached - The cached entry
+	 * @returns {boolean} True if the resource is unmodified since the given date
+	 */
+	notModifiedSince(req, cached) {
+		const header = req.headers[IF_MODIFIED_SINCE];
+
+		if (header === void 0 || cached.timestamp === void 0) {
+			return false;
+		}
+
+		const since = Date.parse(header);
+
+		return Number.isNaN(since) === false && cached.timestamp * INT_1000 <= since;
+	}
+
+	/**
 	 * Builds a variant-aware cache key from the URI and the request
 	 * headers named by the response's Vary header. A wildcard Vary
 	 * (Vary: *) means the response is never cacheable.
@@ -194,7 +214,8 @@ export class ETag {
 				cached !== void 0 &&
 				ETAG in cached &&
 				RANGE in req.headers === false &&
-				this.matches(req.headers[IF_NONE_MATCH], cached.etag)
+				(this.matches(req.headers[IF_NONE_MATCH], cached.etag) ||
+					this.notModifiedSince(req, cached))
 			) {
 				const headers = structuredClone(cached.headers);
 
