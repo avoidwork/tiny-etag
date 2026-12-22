@@ -83,5 +83,5 @@ Responses are also disqualified when `max-age=0` or `s-maxage=0` is present.
 - [Architecture](https://github.com/avoidwork/tiny-etag/blob/master/docs/ARCHITECTURE.md) — module structure, request pipeline, cache key derivation, conditional request evaluation, security considerations, and design decisions
 
 ## License
-Copyright (c) 2023 Jason Mulligan
+Copyright (c) 2023-2026 Jason Mulligan
 Licensed under the BSD-3 license
