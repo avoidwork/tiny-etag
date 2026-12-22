@@ -1,7 +1,7 @@
 /**
  * tiny-etag
  *
- * @copyright 2023 Jason Mulligan <jason.mulligan@avoidwork.com>
+ * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
  * @version 4.0.5
  */
@@ -30,26 +30,34 @@ const PRIVATE = "private";
 const CONTENT_TYPE = "content-type";
 const MAX_AGE_0 = "max-age=0";
 const STRING = "string";class ETag {
-	constructor (cacheSize, cacheTTL, mimetype) {
+	constructor(cacheSize, cacheTTL, mimetype) {
 		this.cache = lru(cacheSize, cacheTTL);
 		this.mimetype = mimetype;
 	}
 
-	create (arg = EMPTY, mimetype = this.mimetype) {
+	create(arg = EMPTY, mimetype = this.mimetype) {
 		return `"${this.hash(arg, mimetype)}"`;
 	}
 
-	hash (arg = EMPTY, mimetype = this.mimetype) {
+	hash(arg = EMPTY, mimetype = this.mimetype) {
 		const input = `${typeof arg === STRING ? arg : JSON.stringify(arg)}_${mimetype}`;
 
 		return createHash(SHA1).update(input).digest(BASE64);
 	}
 
-	keep (arg) {
-		return arg === CACHE_CONTROL || arg === CONTENT_LOCATION || arg === CONTENT_TYPE || arg === DATE || arg === ETAG || arg === EXPIRES || arg === VARY;
+	keep(arg) {
+		return (
+			arg === CACHE_CONTROL ||
+			arg === CONTENT_LOCATION ||
+			arg === CONTENT_TYPE ||
+			arg === DATE ||
+			arg === ETAG ||
+			arg === EXPIRES ||
+			arg === VARY
+		);
 	}
 
-	middleware (req, res, next) {
+	middleware(req, res, next) {
 		if (req.method === GET) {
 			const uri = (req.parsed || this.parse(req)).href,
 				key = this.hash(uri, req.headers.accept),
@@ -63,12 +71,17 @@ const STRING = "string";class ETag {
 					this.register(key, {
 						etag: headers.etag,
 						headers: headers,
-						timestamp: cached ? cached.timestamp : Math.floor(Date.now() / INT_1000)
+						timestamp: cached ? cached.timestamp : Math.floor(Date.now() / INT_1000),
 					});
 				}
 			});
 
-			if (cached !== void 0 && ETAG in cached && RANGE in req.headers === false && req.headers[IF_NONE_MATCH] === cached.etag) {
+			if (
+				cached !== void 0 &&
+				ETAG in cached &&
+				RANGE in req.headers === false &&
+				req.headers[IF_NONE_MATCH] === cached.etag
+			) {
 				const headers = structuredClone(cached.headers);
 
 				headers.age = Math.floor(Date.now() / INT_1000) - cached.timestamp;
@@ -84,32 +97,48 @@ const STRING = "string";class ETag {
 		}
 	}
 
-	parse (arg) {
-		return new URL(typeof arg === STRING ? arg : `http://${arg.headers.host || `localhost:${arg.socket.server._connectionKey.replace(/.*::/, "")}`}${arg.url}`);
+	parse(arg) {
+		return new URL(
+			typeof arg === STRING
+				? arg
+				: `http://${arg.headers.host || `localhost:${arg.socket.server._connectionKey.replace(/.*::/, "")}`}${arg.url}`,
+		);
 	}
 
-	register (key, arg) {
+	register(key, arg) {
 		const state = structuredClone(arg);
 
-		state.headers = Object.keys(state.headers).filter(i => this.keep(i.toLowerCase())).reduce((a, v) => {
-			a[v] = state.headers[v];
+		state.headers = Object.keys(state.headers)
+			.filter((i) => this.keep(i.toLowerCase()))
+			.reduce((a, v) => {
+				a[v] = state.headers[v];
 
-			return a;
-		}, {});
+				return a;
+			}, {});
 
 		this.cache.set(key, state);
 
 		return this;
 	}
 
-	valid (headers) {
+	valid(headers) {
 		const header = headers[CACHE_CONTROL] || EMPTY;
 
-		return header.length === INT_0 || header.includes(NO_CACHE) === false && header.includes(NO_STORE) === false && header.includes(PRIVATE) === false && header.includes(MAX_AGE_0) === false;
+		return (
+			header.length === INT_0 ||
+			(header.includes(NO_CACHE) === false &&
+				header.includes(NO_STORE) === false &&
+				header.includes(PRIVATE) === false &&
+				header.includes(MAX_AGE_0) === false)
+		);
 	}
 }
 
-function etag ({cacheSize = INT_DETAULT_CACHE, cacheTTL = INT_0, mimetype = TEXT_PLAIN} = {}) {
+function etag({
+	cacheSize = INT_DETAULT_CACHE,
+	cacheTTL = INT_0,
+	mimetype = TEXT_PLAIN,
+} = {}) {
 	const obj = new ETag(cacheSize, cacheTTL, mimetype);
 
 	obj.middleware = obj.middleware.bind(obj);
