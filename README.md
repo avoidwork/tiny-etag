@@ -67,6 +67,26 @@ Similarly, `private` disqualifies a response from caching regardless of cache ty
 
 Responses are also disqualified when `max-age=0` or `s-maxage=0` is present.
 
+## Security Considerations
+
+### Cache Flooding
+
+The LRU bounds cache *memory*, but not cache *eviction pressure*. The cache key is derived from the request URI and Vary dimensions, so an attacker can generate unbounded distinct keys by varying the URI or Vary-listed header values. With the default `cacheSize` of 1000, an attacker sending 1000 requests with unique URIs evicts all legitimate entries.
+
+**Mitigations:**
+
+- Applications behind untrusted traffic should set a larger `cacheSize` or put a rate limiter in front of the middleware.
+- The `varyHeaders` option (default: `["authorization", "cookie"]`) ensures authenticated content is never served across users, but does not bound the key space.
+- The Host header is validated (no spaces or control characters), limiting trivial key-space pollution, but URIs remain attacker-controlled.
+
+### Cross-User Cache Leakage
+
+By default, `authorization` and `cookie` header values are always included in the cache key, so authenticated content is never served across users even when the application forgets to set `Vary`. Applications can override this via the `varyHeaders` option.
+
+### Internal URI Disclosure
+
+`Content-Location` is cached by default. If the application sets it to an internal path (e.g. a backend route or filesystem path), that path is cached and potentially served in a 304 response. Applications should avoid setting `Content-Location` to sensitive internal URIs, or remove it from the cached header set.
+
 ## Documentation
 
 - [API Reference](https://github.com/avoidwork/tiny-etag/blob/master/docs/API.md) — full parameter and return documentation for the factory and every ETag method
