@@ -33,6 +33,7 @@ const INT_304 = 304;
 const INT_1000 = 1000;
 // HTTP method and event names
 const GET = "GET";
+const HEAD = "HEAD";
 const FINISH = "finish";
 // Request headers that affect ETag matching
 const RANGE = "range";
@@ -140,14 +141,14 @@ class ETag {
 	}
 
 	/**
-	 * Express middleware that caches GET responses and serves 304
-	 * Not Modified for matching conditional requests.
+	 * Express middleware that caches GET and HEAD responses and serves
+	 * 304 Not Modified for matching conditional requests.
 	 * @param {object} req - The request object
 	 * @param {object} res - The response object
 	 * @param {function} next - The next middleware function
 	 */
 	middleware(req, res, next) {
-		if (req.method === GET) {
+		if (req.method === GET || req.method === HEAD) {
 			const uri = (req.parsed || this.parse(req)).href,
 				key = this.hash(uri, req.headers.accept),
 				cached = this.cache.get(key);

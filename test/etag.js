@@ -425,3 +425,22 @@ describe("Middleware binding", () => {
 		);
 	});
 });
+
+describe("HEAD request handling", () => {
+	it("Should serve 200 for a plain HEAD request", async () => {
+		await httptest({ url: "http://127.0.0.1:8001/", method: "head" })
+			.expectStatus(200)
+			.expectHeader("etag", etagStoreValue)
+			.expectBody(/^$/)
+			.end();
+	});
+
+	it("Should serve 304 for a conditional HEAD request", async () => {
+		await httptest({ url: "http://127.0.0.1:8001/", method: "head" })
+			.etags()
+			.expectStatus(304)
+			.expectHeader("etag", etagStoreValue)
+			.expectBody(/^$/)
+			.end();
+	});
+});
