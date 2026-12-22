@@ -18,6 +18,7 @@ import {
 	INT_304,
 	INT_DETAULT_CACHE,
 	MAX_AGE_0,
+	MAX_HEADER_SIZE,
 	NO_CACHE,
 	NO_STORE,
 	PRIVATE,
@@ -168,7 +169,13 @@ export class ETag {
 		state.headers = Object.keys(state.headers)
 			.filter((i) => this.keep(i.toLowerCase()))
 			.reduce((a, v) => {
-				a[v] = state.headers[v];
+				const value = state.headers[v];
+
+				// Bound each cached header value so a single oversized
+				// header cannot bloat the cache without limit.
+				if (typeof value === STRING && value.length <= MAX_HEADER_SIZE) {
+					a[v] = value;
+				}
 
 				return a;
 			}, {});
