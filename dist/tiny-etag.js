@@ -116,7 +116,15 @@ const STRING = "string";class ETag {
 	}
 
 	register(key, arg) {
-		const state = structuredClone(arg);
+		let state;
+
+		try {
+			state = structuredClone(arg);
+		} catch {
+			// Non-cloneable header values (functions, symbols, class instances)
+			// must not crash the finish handler; skip caching instead.
+			return this;
+		}
 
 		state.headers = Object.keys(state.headers)
 			.filter((i) => this.keep(i.toLowerCase()))

@@ -28,6 +28,9 @@ const cacheSize = INT_1000,
 router.get(etagStore.middleware).ignore(etagStore.middleware);
 router.get("/", (req, res) => res.send(msg, INT_200, { etag: etagStore.create(msg) }));
 router.get("/no-cache", (req, res) => res.send(msg, INT_200, { [CACHE_CONTROL]: NO_CACHE }));
+router.get("/bad-header", (req, res) =>
+	res.send(msg, INT_200, { etag: etagStore.create(msg), "x-fn": () => msg }),
+);
 
 let server;
 
@@ -37,6 +40,22 @@ before(() => {
 
 after(() => {
 	server.close();
+});
+
+describe("Non-cloneable header values", () => {
+	it("Should not crash on non-cloneable header values", async () => {
+		await httptest({ url: "http://127.0.0.1:8001/bad-header" })
+			.expectStatus(200)
+			.expectBody(/^Hello World!$/)
+			.end();
+	});
+
+	it("Should still serve subsequent requests normally", async () => {
+		await httptest({ url: "http://127.0.0.1:8001/" })
+			.expectStatus(200)
+			.expectBody(/^Hello World!$/)
+			.end();
+	});
 });
 
 describe("Utility functions", () => {
