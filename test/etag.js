@@ -731,3 +731,29 @@ describe("If-Range evaluation", () => {
 		);
 	});
 });
+
+describe("Expires staleness", () => {
+	it("Should return false when no Expires header is present", () => {
+		assert.strictEqual(etagStore.stale({ headers: {} }), false);
+	});
+
+	it("Should return false when cached is undefined", () => {
+		assert.strictEqual(etagStore.stale(void 0), false);
+	});
+
+	it("Should return false for a future Expires", () => {
+		const future = new Date(Date.now() + 3600 * 1000).toUTCString();
+
+		assert.strictEqual(etagStore.stale({ headers: { expires: future } }), false);
+	});
+
+	it("Should return true for a past Expires", () => {
+		const past = new Date(Date.now() - 3600 * 1000).toUTCString();
+
+		assert.strictEqual(etagStore.stale({ headers: { expires: past } }), true);
+	});
+
+	it("Should return false for an unparseable Expires", () => {
+		assert.strictEqual(etagStore.stale({ headers: { expires: "not-a-date" } }), false);
+	});
+});
