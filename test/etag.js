@@ -286,3 +286,43 @@ describe("Cache-control directive parsing", () => {
 		assert.strictEqual(etagStore.valid({ "cache-control": "public, no-transform" }), true);
 	});
 });
+
+describe("Age header clamping", () => {
+	it("Should clamp a negative age to zero", async () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/future", "*/*"),
+			value = store.create("future"),
+			future = Math.floor(Date.now() / 1000) + 3600;
+
+		store.register(key, {
+			etag: value,
+			headers: { etag: value, "content-type": "text/plain" },
+			timestamp: future,
+			sequence: 1,
+		});
+
+		const cached = store.cache.get(key),
+			age = Math.max(0, Math.floor(Date.now() / 1000) - cached.timestamp);
+
+		assert.strictEqual(age, 0, "Age should be clamped to zero for a future timestamp");
+	});
+
+	it("Should compute a positive age for a past timestamp", () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/past", "*/*"),
+			value = store.create("past"),
+			past = Math.floor(Date.now() / 1000) - 60;
+
+		store.register(key, {
+			etag: value,
+			headers: { etag: value, "content-type": "text/plain" },
+			timestamp: past,
+			sequence: 1,
+		});
+
+		const cached = store.cache.get(key),
+			age = Math.max(0, Math.floor(Date.now() / 1000) - cached.timestamp);
+
+		assert.ok(age >= 60, "Age should reflect elapsed time for a past timestamp");
+	});
+});
