@@ -251,3 +251,38 @@ describe("Concurrent registration race", () => {
 		assert.strictEqual(cached.etag, value, "Should register the entry");
 	});
 });
+
+describe("Cache-control directive parsing", () => {
+	it("Should accept an empty cache-control header", () => {
+		assert.strictEqual(etagStore.valid({}), true);
+	});
+
+	it("Should accept cacheable directives", () => {
+		assert.strictEqual(etagStore.valid({ "cache-control": "public, max-age=3600" }), true);
+	});
+
+	it("Should reject no-cache", () => {
+		assert.strictEqual(etagStore.valid({ "cache-control": "no-cache" }), false);
+	});
+
+	it("Should reject no-store", () => {
+		assert.strictEqual(etagStore.valid({ "cache-control": "public, no-store" }), false);
+	});
+
+	it("Should reject private", () => {
+		assert.strictEqual(etagStore.valid({ "cache-control": "private, max-age=60" }), false);
+	});
+
+	it("Should reject max-age=0", () => {
+		assert.strictEqual(etagStore.valid({ "cache-control": "public, max-age=0" }), false);
+	});
+
+	it("Should reject s-maxage=0", () => {
+		assert.strictEqual(etagStore.valid({ "cache-control": "public, s-maxage=0" }), false);
+	});
+
+	it("Should not reject directives that merely contain a keyword", () => {
+		assert.strictEqual(etagStore.valid({ "cache-control": "public, max-age=3600" }), true);
+		assert.strictEqual(etagStore.valid({ "cache-control": "public, no-transform" }), true);
+	});
+});

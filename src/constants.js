@@ -32,5 +32,6 @@ export const PRIVATE = "private";
 export const PUBLIC = "public";
 export const CONTENT_TYPE = "content-type";
 export const MAX_AGE_0 = "max-age=0";
+export const S_MAXAGE_0 = "s-maxage=0";
 // Type-check sentinel for string values
 export const STRING = "string";
