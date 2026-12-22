@@ -354,3 +354,43 @@ describe("parse() host resolution", () => {
 		assert.throws(() => etagStore.parse(req), /Unable to determine request host/);
 	});
 });
+
+describe("Cached header size bound", () => {
+	it("Should cache header values within the size bound", () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/small", "*/*"),
+			value = store.create("small"),
+			etagValue = `\"${"a".repeat(100)}\"`;
+
+		store.register(key, {
+			etag: etagValue,
+			headers: { etag: etagValue, "content-type": "text/plain" },
+			timestamp: 100,
+			sequence: 1,
+		});
+
+		const cached = store.cache.get(key);
+
+		assert.strictEqual(cached.headers.etag, etagValue, "Should cache the etag header");
+		assert.strictEqual(cached.headers["content-type"], "text/plain", "Should cache content-type");
+	});
+
+	it("Should skip header values exceeding the size bound", () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/large", "*/*"),
+			etagValue = `\"${"a".repeat(100)}\"`,
+			oversized = "a".repeat(8193);
+
+		store.register(key, {
+			etag: etagValue,
+			headers: { etag: etagValue, vary: oversized },
+			timestamp: 100,
+			sequence: 1,
+		});
+
+		const cached = store.cache.get(key);
+
+		assert.strictEqual(cached.headers.etag, etagValue, "Should cache the etag header");
+		assert.strictEqual(cached.headers.vary, void 0, "Should skip the oversized vary header");
+	});
+});

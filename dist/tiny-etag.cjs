@@ -24,6 +24,8 @@ const VARY = "vary";
 const TEXT_PLAIN = "text/plain";
 // Default cache size (1000 entries) when none is provided to etag()
 const INT_DETAULT_CACHE = 1e3;
+// Maximum length (in characters) of a cached header value
+const MAX_HEADER_SIZE = 8192;
 // Numeric constants: zero, HTTP status codes, and the ms divisor for timestamps
 const INT_0 = 0;
 const INT_200 = 200;
@@ -186,7 +188,13 @@ class ETag {
 		state.headers = Object.keys(state.headers)
 			.filter((i) => this.keep(i.toLowerCase()))
 			.reduce((a, v) => {
-				a[v] = state.headers[v];
+				const value = state.headers[v];
+
+				// Bound each cached header value so a single oversized
+				// header cannot bloat the cache without limit.
+				if (typeof value === STRING && value.length <= MAX_HEADER_SIZE) {
+					a[v] = value;
+				}
 
 				return a;
 			}, {});

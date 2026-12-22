@@ -12,6 +12,8 @@ export const VARY = "vary";
 export const TEXT_PLAIN = "text/plain";
 // Default cache size (1000 entries) when none is provided to etag()
 export const INT_DETAULT_CACHE = 1e3;
+// Maximum length (in characters) of a cached header value
+export const MAX_HEADER_SIZE = 8192;
 // Numeric constants: zero, HTTP status codes, and the ms divisor for timestamps
 export const INT_0 = 0;
 export const INT_200 = 200;
