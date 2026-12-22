@@ -3,7 +3,7 @@
  *
  * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
- * @version 4.0.5
+ * @version 4.0.6
  */
 import {lru}from'tiny-lru';import {createHash}from'node:crypto';// Hash algorithm for ETag digests
 const BASE64 = "base64";
