@@ -7,7 +7,7 @@
  */
 import {lru}from'tiny-lru';import {createHash}from'node:crypto';// Hash algorithm for ETag digests
 const BASE64 = "base64";
-const SHA1 = "sha1";
+const SHA256 = "sha256";
 // Cacheable response header names (filtered by ETag#keep)
 const CACHE_CONTROL = "cache-control";
 const CONTENT_LOCATION = "content-location";
@@ -66,7 +66,7 @@ const STRING = "string";class ETag {
 
 		const input = `${serialized}_${mimetype}`;
 
-		return createHash(SHA1).update(input).digest(BASE64);
+		return createHash(SHA256).update(input).digest(BASE64);
 	}
 
 	keep(arg) {
