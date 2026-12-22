@@ -43,6 +43,7 @@ const NO_STORE = "no-store";
 const PRIVATE = "private";
 const CONTENT_TYPE = "content-type";
 const MAX_AGE_0 = "max-age=0";
+const S_MAXAGE_0 = "s-maxage=0";
 // Type-check sentinel for string values
 const STRING = "string";
 
@@ -182,12 +183,20 @@ class ETag {
 	valid(headers) {
 		const header = headers[CACHE_CONTROL] || EMPTY;
 
+		if (header.length === INT_0) {
+			return true;
+		}
+
+		// Parse the comma-separated directive list instead of substring
+		// matching, so directives are checked by name and parameterized
+		// values (max-age, s-maxage) are honored.
+		const directives = header.split(",").map((directive) => directive.trim().toLowerCase());
+
 		return (
-			header.length === INT_0 ||
-			(header.includes(NO_CACHE) === false &&
-				header.includes(NO_STORE) === false &&
-				header.includes(PRIVATE) === false &&
-				header.includes(MAX_AGE_0) === false)
+			directives.includes(NO_CACHE) === false &&
+			directives.includes(NO_STORE) === false &&
+			directives.includes(PRIVATE) === false &&
+			directives.some((directive) => directive === MAX_AGE_0 || directive === S_MAXAGE_0) === false
 		);
 	}
 }
