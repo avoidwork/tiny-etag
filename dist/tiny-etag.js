@@ -5,30 +5,40 @@
  * @license BSD-3-Clause
  * @version 4.0.5
  */
-import {lru}from'tiny-lru';import {createHash}from'node:crypto';const BASE64 = "base64";
+import {lru}from'tiny-lru';import {createHash}from'node:crypto';// Hash algorithm for ETag digests
+const BASE64 = "base64";
 const SHA1 = "sha1";
+// Cacheable response header names (filtered by ETag#keep)
 const CACHE_CONTROL = "cache-control";
 const CONTENT_LOCATION = "content-location";
 const DATE = "date";
 const ETAG = "etag";
 const EXPIRES = "expires";
 const VARY = "vary";
+// Default mimetype used when hashing request/response bodies
 const TEXT_PLAIN = "text/plain";
+// Default cache size (1000 entries) when none is provided to etag()
 const INT_DETAULT_CACHE = 1e3;
+// Numeric constants: zero, HTTP status codes, and the ms divisor for timestamps
 const INT_0 = 0;
 const INT_200 = 200;
 const INT_304 = 304;
 const INT_1000 = 1000;
+// HTTP method and event names
 const GET = "GET";
 const FINISH = "finish";
+// Request headers that affect ETag matching
 const RANGE = "range";
 const IF_NONE_MATCH = "if-none-match";
+// Empty string sentinel
 const EMPTY = "";
+// Cache-control directive values that disqualify a response from caching
 const NO_CACHE = "no-cache";
 const NO_STORE = "no-store";
 const PRIVATE = "private";
 const CONTENT_TYPE = "content-type";
 const MAX_AGE_0 = "max-age=0";
+// Type-check sentinel for string values
 const STRING = "string";class ETag {
 	constructor(cacheSize, cacheTTL, mimetype) {
 		this.cache = lru(cacheSize, cacheTTL);
