@@ -471,7 +471,9 @@ describe("Vary-aware cache keys", () => {
 	it("Should use Accept when no Vary header is present", () => {
 		const key = etagStore.key("https://example.com/", { accept: "text/html" });
 
-		assert.strictEqual(key, etagStore.hash("https://example.com/", "text/html"));
+		// The default vary headers (authorization, cookie) are appended
+		// as empty values when absent from the request.
+		assert.strictEqual(key, etagStore.hash("https://example.com/", "text/html,,"));
 	});
 
 	it("Should include Vary-listed header values in the key", () => {
@@ -479,7 +481,9 @@ describe("Vary-aware cache keys", () => {
 			responseHeaders = { vary: "Accept-Encoding" },
 			key = etagStore.key("https://example.com/", headers, responseHeaders);
 
-		assert.strictEqual(key, etagStore.hash("https://example.com/", "gzip"));
+		// The default vary headers (authorization, cookie) are appended
+		// as empty values when absent from the request.
+		assert.strictEqual(key, etagStore.hash("https://example.com/", "gzip,,"));
 	});
 
 	it("Should produce different keys for different Vary dimensions", () => {
@@ -501,7 +505,9 @@ describe("Vary-aware cache keys", () => {
 			responseHeaders = { vary: "Accept-Encoding, Accept-Language" },
 			key = etagStore.key("https://example.com/", headers, responseHeaders);
 
-		assert.strictEqual(key, etagStore.hash("https://example.com/", "gzip,en"));
+		// The default vary headers (authorization, cookie) are appended
+		// as empty values when absent from the request.
+		assert.strictEqual(key, etagStore.hash("https://example.com/", "gzip,en,,"));
 	});
 });
 
@@ -786,5 +792,63 @@ describe("Revalidation headers", () => {
 		const headers = etagStore.revalidate({ headers: {} });
 
 		assert.strictEqual(headers["if-none-match"], void 0);
+	});
+});
+
+describe("Default vary headers", () => {
+	it("Should include authorization in the cache key by default", () => {
+		const store = etag({ cacheSize: 10 }),
+			keyA = store.key("https://example.com/", {
+				accept: "text/html",
+				authorization: "Bearer user-a",
+			}),
+			keyB = store.key("https://example.com/", {
+				accept: "text/html",
+				authorization: "Bearer user-b",
+			});
+
+		assert.notStrictEqual(
+			keyA,
+			keyB,
+			"Different authorization values should produce different keys",
+		);
+	});
+
+	it("Should include cookie in the cache key by default", () => {
+		const store = etag({ cacheSize: 10 }),
+			keyA = store.key("https://example.com/", { accept: "text/html", cookie: "session=a" }),
+			keyB = store.key("https://example.com/", { accept: "text/html", cookie: "session=b" });
+
+		assert.notStrictEqual(keyA, keyB, "Different cookie values should produce different keys");
+	});
+
+	it("Should produce the same key when auth headers are absent", () => {
+		const store = etag({ cacheSize: 10 }),
+			keyA = store.key("https://example.com/", { accept: "text/html" }),
+			keyB = store.key("https://example.com/", { accept: "text/html" });
+
+		assert.strictEqual(keyA, keyB, "Same request should produce the same key");
+	});
+
+	it("Should honor a custom varyHeaders option", () => {
+		const store = etag({ cacheSize: 10, varyHeaders: ["x-tenant"] }),
+			keyA = store.key("https://example.com/", { accept: "text/html", "x-tenant": "acme" }),
+			keyB = store.key("https://example.com/", { accept: "text/html", "x-tenant": "other" });
+
+		assert.notStrictEqual(keyA, keyB, "Custom vary headers should affect the key");
+	});
+
+	it("Should not include authorization when varyHeaders is empty", () => {
+		const store = etag({ cacheSize: 10, varyHeaders: [] }),
+			keyA = store.key("https://example.com/", {
+				accept: "text/html",
+				authorization: "Bearer user-a",
+			}),
+			keyB = store.key("https://example.com/", {
+				accept: "text/html",
+				authorization: "Bearer user-b",
+			});
+
+		assert.strictEqual(keyA, keyB, "Empty varyHeaders should not include authorization");
 	});
 });
