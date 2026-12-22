@@ -50,7 +50,17 @@ const STRING = "string";class ETag {
 	}
 
 	hash(arg = EMPTY, mimetype = this.mimetype) {
-		const input = `${typeof arg === STRING ? arg : JSON.stringify(arg)}_${mimetype}`;
+		let serialized;
+
+		try {
+			serialized = typeof arg === STRING ? arg : JSON.stringify(arg);
+		} catch {
+			// Circular or non-serializable structures must not hang the
+			// request; fall back to a stable string representation.
+			serialized = String(arg);
+		}
+
+		const input = `${serialized}_${mimetype}`;
 
 		return createHash(SHA1).update(input).digest(BASE64);
 	}
