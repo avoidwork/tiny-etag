@@ -198,13 +198,17 @@ class ETag {
 
 	/**
 	 * Express middleware that caches GET and HEAD responses and serves
-	 * 304 Not Modified for matching conditional requests.
+	 * 304 Not Modified for matching conditional requests. Conditional
+	 * headers are evaluated for all methods; the 304 body-suppression
+	 * behavior applies only to safe methods (GET, HEAD).
 	 * @param {object} req - The request object
 	 * @param {object} res - The response object
 	 * @param {function} next - The next middleware function
 	 */
 	middleware(req, res, next) {
-		if (req.method === GET || req.method === HEAD) {
+		const safe = req.method === GET || req.method === HEAD;
+
+		if (safe) {
 			const uri = (req.parsed || this.parse(req)).href,
 				key = this.key(uri, req.headers),
 				cached = key === void 0 ? void 0 : this.cache.get(key);

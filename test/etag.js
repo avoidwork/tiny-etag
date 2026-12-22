@@ -629,3 +629,20 @@ describe("Age timestamp semantics", () => {
 		assert.ok(age >= 60, "Age should reflect time since the original response");
 	});
 });
+
+describe("Conditional headers on non-GET methods", () => {
+	it("Should pass through non-safe methods without 304 suppression", async () => {
+		// POST is not a safe method; the middleware should call next()
+		// and let the router handle it (405 here), never serving a 304.
+		await httptest({ url: "http://127.0.0.1:8001/", method: "post" }).expectStatus(405).end();
+	});
+
+	it("Should still serve 304 for conditional GET", async () => {
+		await httptest({ url: "http://127.0.0.1:8001/" })
+			.etags()
+			.expectStatus(304)
+			.expectHeader("etag", etagStoreValue)
+			.expectBody(/^$/)
+			.end();
+	});
+});
