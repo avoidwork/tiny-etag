@@ -30,7 +30,17 @@ import {
 	VARY,
 } from "./constants.js";
 
+/**
+ * ETag cache for express.js API compatible routers. Generates and
+ * validates ETags, caches response state in an LRU, and serves
+ * 304 Not Modified responses for matching conditional requests.
+ */
 export class ETag {
+	/**
+	 * @param {number} cacheSize - Maximum number of cache entries
+	 * @param {number} cacheTTL - Cache entry time-to-live in milliseconds (0 = no expiry)
+	 * @param {string} mimetype - Default mimetype used when hashing bodies
+	 */
 	constructor(cacheSize, cacheTTL, mimetype) {
 		this.cache = lru(cacheSize, cacheTTL);
 		this.mimetype = mimetype;
@@ -40,10 +50,24 @@ export class ETag {
 		this.middleware = this.middleware.bind(this);
 	}
 
+	/**
+	 * Creates a quoted ETag string for the given value.
+	 * @param {*} [arg=""] - The value to hash (string or serializable object)
+	 * @param {string} [mimetype] - Mimetype to include in the hash input
+	 * @returns {string} A quoted ETag string
+	 */
 	create(arg = EMPTY, mimetype = this.mimetype) {
 		return `"${this.hash(arg, mimetype)}"`;
 	}
 
+	/**
+	 * Hashes the value and mimetype into a base64 digest. Circular or
+	 * non-serializable structures fall back to String(arg) so hashing
+	 * always completes.
+	 * @param {*} [arg=""] - The value to hash
+	 * @param {string} [mimetype] - Mimetype to include in the hash input
+	 * @returns {string} Base64-encoded SHA256 digest
+	 */
 	hash(arg = EMPTY, mimetype = this.mimetype) {
 		let serialized;
 
@@ -60,6 +84,11 @@ export class ETag {
 		return createHash(SHA256).update(input).digest(BASE64);
 	}
 
+	/**
+	 * Checks whether a header name is cacheable.
+	 * @param {string} arg - Lowercased header name
+	 * @returns {boolean} True if the header should be cached
+	 */
 	keep(arg) {
 		return (
 			arg === CACHE_CONTROL ||
@@ -72,6 +101,13 @@ export class ETag {
 		);
 	}
 
+	/**
+	 * Matches an If-None-Match header value against a cached etag,
+	 * supporting comma-separated lists and the wildcard per RFC 9110.
+	 * @param {string|undefined} header - The If-None-Match header value
+	 * @param {string} etag - The cached etag to match against
+	 * @returns {boolean} True if the header matches the etag
+	 */
 	matches(header, etag) {
 		if (header === void 0) {
 			return false;
@@ -84,6 +120,13 @@ export class ETag {
 		return header.split(",").some((candidate) => candidate.trim() === etag);
 	}
 
+	/**
+	 * Express middleware that caches GET responses and serves 304
+	 * Not Modified for matching conditional requests.
+	 * @param {object} req - The request object
+	 * @param {object} res - The response object
+	 * @param {function} next - The next middleware function
+	 */
 	middleware(req, res, next) {
 		if (req.method === GET) {
 			const uri = (req.parsed || this.parse(req)).href,
@@ -125,6 +168,14 @@ export class ETag {
 		}
 	}
 
+	/**
+	 * Parses a URL string or request object into a URL object for
+	 * cache key derivation. Prefers the Host header, falling back to
+	 * the server's listening address.
+	 * @param {string|object} arg - A URL string or request object
+	 * @returns {URL} The parsed URL
+	 * @throws {Error} If no host can be determined from a request object
+	 */
 	parse(arg) {
 		if (typeof arg === STRING) {
 			return new URL(arg);
@@ -143,12 +194,29 @@ export class ETag {
 		return url;
 	}
 
+	/**
+	 * Resolves the server's listening address from a request object.
+	 * @param {object} arg - The request object
+	 * @returns {string|undefined} The "address:port" string, or undefined
+	 */
 	address(arg) {
 		const address = arg.socket?.server?.address?.();
 
 		return address === void 0 ? void 0 : `${address.address}:${address.port}`;
 	}
 
+	/**
+	 * Registers a cacheable response under the given key. Skips
+	 * non-cloneable header values and stale entries (when a newer
+	 * entry was registered while this response was in flight).
+	 * @param {string} key - The cache key
+	 * @param {object} arg - The response state to cache
+	 * @param {string} arg.etag - The response etag
+	 * @param {object} arg.headers - The response headers
+	 * @param {number} arg.timestamp - Unix timestamp in seconds
+	 * @param {number} arg.sequence - Monotonic registration sequence number
+	 * @returns {ETag} This instance, for chaining
+	 */
 	register(key, arg) {
 		let state;
 
@@ -188,6 +256,14 @@ export class ETag {
 		return this;
 	}
 
+	/**
+	 * Checks whether a response's cache-control headers permit caching.
+	 * Parses the directive list rather than substring matching, so
+	 * directives are checked by name and parameterized values are
+	 * honored.
+	 * @param {object} headers - The response headers
+	 * @returns {boolean} True if the response may be cached
+	 */
 	valid(headers) {
 		const header = headers[CACHE_CONTROL] || EMPTY;
 
@@ -209,6 +285,14 @@ export class ETag {
 	}
 }
 
+/**
+ * Creates an ETag cache instance.
+ * @param {object} [options={}] - Configuration options
+ * @param {number} [options.cacheSize=1000] - Maximum number of cache entries
+ * @param {number} [options.cacheTTL=0] - Cache entry time-to-live in milliseconds (0 = no expiry)
+ * @param {string} [options.mimetype="text/plain"] - Default mimetype used when hashing bodies
+ * @returns {ETag} A new ETag instance with bound middleware
+ */
 export function etag({
 	cacheSize = INT_DEFAULT_CACHE,
 	cacheTTL = INT_0,
