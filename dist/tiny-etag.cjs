@@ -23,7 +23,7 @@ const VARY = "vary";
 // Default mimetype used when hashing request/response bodies
 const TEXT_PLAIN = "text/plain";
 // Default cache size (1000 entries) when none is provided to etag()
-const INT_DETAULT_CACHE = 1e3;
+const INT_DEFAULT_CACHE = 1e3;
 // Maximum length (in characters) of a cached header value
 const MAX_HEADER_SIZE = 8192;
 // Numeric constants: zero, HTTP status codes, and the ms divisor for timestamps
@@ -226,7 +226,7 @@ class ETag {
 }
 
 function etag({
-	cacheSize = INT_DETAULT_CACHE,
+	cacheSize = INT_DEFAULT_CACHE,
 	cacheTTL = INT_0,
 	mimetype = TEXT_PLAIN,
 } = {}) {

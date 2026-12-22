@@ -16,7 +16,7 @@ import {
 	INT_1000,
 	INT_200,
 	INT_304,
-	INT_DETAULT_CACHE,
+	INT_DEFAULT_CACHE,
 	MAX_AGE_0,
 	MAX_HEADER_SIZE,
 	NO_CACHE,
@@ -207,7 +207,7 @@ export class ETag {
 }
 
 export function etag({
-	cacheSize = INT_DETAULT_CACHE,
+	cacheSize = INT_DEFAULT_CACHE,
 	cacheTTL = INT_0,
 	mimetype = TEXT_PLAIN,
 } = {}) {
