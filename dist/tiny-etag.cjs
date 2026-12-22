@@ -54,6 +54,9 @@ class ETag {
 		this.cache = tinyLru.lru(cacheSize, cacheTTL);
 		this.mimetype = mimetype;
 		this.sequence = 0;
+		// Bind here so the middleware works whether the instance is
+		// created via the etag() factory or directly with new ETag().
+		this.middleware = this.middleware.bind(this);
 	}
 
 	create(arg = EMPTY, mimetype = this.mimetype) {
@@ -230,11 +233,7 @@ function etag({
 	cacheTTL = INT_0,
 	mimetype = TEXT_PLAIN,
 } = {}) {
-	const obj = new ETag(cacheSize, cacheTTL, mimetype);
-
-	obj.middleware = obj.middleware.bind(obj);
-
-	return obj;
+	return new ETag(cacheSize, cacheTTL, mimetype);
 }
 
 exports.ETag = ETag;
