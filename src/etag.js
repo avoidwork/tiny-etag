@@ -134,6 +134,30 @@ export class ETag {
 	}
 
 	/**
+	 * Builds a variant-aware cache key from the URI and the request
+	 * headers named by the response's Vary header. A wildcard Vary
+	 * (Vary: *) means the response is never cacheable.
+	 * @param {string} uri - The request URI
+	 * @param {object} headers - The request headers
+	 * @param {object} responseHeaders - The response headers (for Vary)
+	 * @returns {string|undefined} The cache key, or undefined if Vary: *
+	 */
+	key(uri, headers, responseHeaders) {
+		const vary = responseHeaders?.[VARY];
+
+		if (vary === "*") {
+			return void 0;
+		}
+
+		const dimensions =
+			vary === void 0
+				? [headers.accept]
+				: vary.split(",").map((name) => headers[name.trim().toLowerCase()] ?? EMPTY);
+
+		return this.hash(uri, dimensions.join(","));
+	}
+
+	/**
 	 * Express middleware that caches GET and HEAD responses and serves
 	 * 304 Not Modified for matching conditional requests.
 	 * @param {object} req - The request object
@@ -143,15 +167,21 @@ export class ETag {
 	middleware(req, res, next) {
 		if (req.method === GET || req.method === HEAD) {
 			const uri = (req.parsed || this.parse(req)).href,
-				key = this.hash(uri, req.headers.accept),
-				cached = this.cache.get(key);
+				key = this.key(uri, req.headers),
+				cached = key === void 0 ? void 0 : this.cache.get(key);
 
 			res.on(FINISH, () => {
 				const headers = res.getHeaders(),
-					status = res.statusCode;
+					status = res.statusCode,
+					entryKey = this.key(uri, req.headers, headers);
 
-				if ((status === INT_200 || status === INT_304) && ETAG in headers && this.valid(headers)) {
-					this.register(key, {
+				if (
+					entryKey !== void 0 &&
+					(status === INT_200 || status === INT_304) &&
+					ETAG in headers &&
+					this.valid(headers)
+				) {
+					this.register(entryKey, {
 						etag: headers.etag,
 						headers: headers,
 						timestamp: cached ? cached.timestamp : Math.floor(Date.now() / INT_1000),

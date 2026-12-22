@@ -466,3 +466,41 @@ describe("Weak etag comparison", () => {
 		assert.strictEqual(etagStore.matches(`W/"other", W/${etagStoreValue}`, etagStoreValue), true);
 	});
 });
+
+describe("Vary-aware cache keys", () => {
+	it("Should use Accept when no Vary header is present", () => {
+		const key = etagStore.key("https://example.com/", { accept: "text/html" });
+
+		assert.strictEqual(key, etagStore.hash("https://example.com/", "text/html"));
+	});
+
+	it("Should include Vary-listed header values in the key", () => {
+		const headers = { accept: "text/html", "accept-encoding": "gzip" },
+			responseHeaders = { vary: "Accept-Encoding" },
+			key = etagStore.key("https://example.com/", headers, responseHeaders);
+
+		assert.strictEqual(key, etagStore.hash("https://example.com/", "gzip"));
+	});
+
+	it("Should produce different keys for different Vary dimensions", () => {
+		const responseHeaders = { vary: "Accept-Encoding" },
+			keyA = etagStore.key("https://example.com/", { "accept-encoding": "gzip" }, responseHeaders),
+			keyB = etagStore.key("https://example.com/", { "accept-encoding": "br" }, responseHeaders);
+
+		assert.notStrictEqual(keyA, keyB, "Different Vary values should produce different keys");
+	});
+
+	it("Should return undefined for Vary: *", () => {
+		const key = etagStore.key("https://example.com/", { accept: "text/html" }, { vary: "*" });
+
+		assert.strictEqual(key, void 0, "Vary: * should make the response uncachable");
+	});
+
+	it("Should handle multiple Vary dimensions", () => {
+		const headers = { accept: "text/html", "accept-encoding": "gzip", "accept-language": "en" },
+			responseHeaders = { vary: "Accept-Encoding, Accept-Language" },
+			key = etagStore.key("https://example.com/", headers, responseHeaders);
+
+		assert.strictEqual(key, etagStore.hash("https://example.com/", "gzip,en"));
+	});
+});
