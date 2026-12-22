@@ -646,3 +646,44 @@ describe("Conditional headers on non-GET methods", () => {
 			.end();
 	});
 });
+
+describe("Etag format validation", () => {
+	it("Should accept a strong etag", () => {
+		assert.strictEqual(etagStore.validEtag('"abc123"'), true);
+	});
+
+	it("Should accept a weak etag", () => {
+		assert.strictEqual(etagStore.validEtag('W/"abc123"'), true);
+	});
+
+	it("Should accept an empty quoted etag", () => {
+		assert.strictEqual(etagStore.validEtag('""'), true);
+	});
+
+	it("Should reject an unquoted etag", () => {
+		assert.strictEqual(etagStore.validEtag("abc123"), false);
+	});
+
+	it("Should reject a malformed weak etag", () => {
+		assert.strictEqual(etagStore.validEtag("W/abc123"), false);
+	});
+
+	it("Should reject a non-string", () => {
+		assert.strictEqual(etagStore.validEtag(123), false);
+		assert.strictEqual(etagStore.validEtag(void 0), false);
+	});
+
+	it("Should not cache a response with a malformed etag", () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/bad-etag", "*/*");
+
+		store.register(key, {
+			etag: "malformed",
+			headers: { etag: "malformed", "content-type": "text/plain" },
+			timestamp: 100,
+			sequence: 1,
+		});
+
+		assert.strictEqual(store.cache.get(key), void 0, "Should not cache a malformed etag");
+	});
+});
