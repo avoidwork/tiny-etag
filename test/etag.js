@@ -58,6 +58,26 @@ describe("Non-cloneable header values", () => {
 	});
 });
 
+describe("Circular structures", () => {
+	it("Should not hang on circular objects passed to create()", () => {
+		const circular = { name: "test" };
+
+		circular.self = circular;
+
+		const result = etagStore.create(circular);
+
+		assert.strictEqual(typeof result, "string", "Should return a string etag");
+		assert.ok(result.length > 2, "Should produce a non-empty etag");
+	});
+
+	it("Should still serve requests normally after a circular hash", async () => {
+		await httptest({ url: "http://127.0.0.1:8001/" })
+			.expectStatus(200)
+			.expectBody(/^Hello World!$/)
+			.end();
+	});
+});
+
 describe("Utility functions", () => {
 	it("Will parse valid URLs", () => {
 		assert.strictEqual(
