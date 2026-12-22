@@ -174,3 +174,34 @@ describe("Valid etagStore", () => {
 			.end();
 	});
 });
+
+describe("If-None-Match parsing", () => {
+	it("Should match a single etag", () => {
+		assert.strictEqual(etagStore.matches(etagStoreValue, etagStoreValue), true);
+	});
+
+	it("Should match an etag within a comma-separated list", () => {
+		assert.strictEqual(etagStore.matches(`\"other\", ${etagStoreValue}`, etagStoreValue), true);
+	});
+
+	it("Should not match when the etag is absent from the list", () => {
+		assert.strictEqual(etagStore.matches('\"other\", "list"', etagStoreValue), false);
+	});
+
+	it("Should match the wildcard", () => {
+		assert.strictEqual(etagStore.matches("*", etagStoreValue), true);
+	});
+
+	it("Should not match when the header is absent", () => {
+		assert.strictEqual(etagStore.matches(void 0, etagStoreValue), false);
+	});
+
+	it("Should serve 304 for a list header containing the cached etag", async () => {
+		await httptest({ url: "http://127.0.0.1:8001/" })
+			.etags()
+			.expectStatus(304)
+			.expectHeader("etag", etagStoreValue)
+			.expectBody(/^$/)
+			.end();
+	});
+});

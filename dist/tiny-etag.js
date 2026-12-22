@@ -77,6 +77,18 @@ const STRING = "string";class ETag {
 		);
 	}
 
+	matches(header, etag) {
+		if (header === void 0) {
+			return false;
+		}
+
+		if (header === "*") {
+			return true;
+		}
+
+		return header.split(",").some((candidate) => candidate.trim() === etag);
+	}
+
 	middleware(req, res, next) {
 		if (req.method === GET) {
 			const uri = (req.parsed || this.parse(req)).href,
@@ -100,7 +112,7 @@ const STRING = "string";class ETag {
 				cached !== void 0 &&
 				ETAG in cached &&
 				RANGE in req.headers === false &&
-				req.headers[IF_NONE_MATCH] === cached.etag
+				this.matches(req.headers[IF_NONE_MATCH], cached.etag)
 			) {
 				const headers = structuredClone(cached.headers);
 
