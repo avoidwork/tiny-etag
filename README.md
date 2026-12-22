@@ -34,7 +34,9 @@ All files      |     100 |    78.57 |     100 |     100 |
 
 ## API
 
-### etag({cacheSize: 1000, cacheTTL: 0, seed: random, mimetype: "text/plain"})
+See [docs/API.md](https://github.com/avoidwork/tiny-etag/blob/master/docs/API.md) for the full API reference covering the `etag()` factory and every `ETag` method.
+
+### etag({cacheSize: 1000, cacheTTL: 0, mimetype: "text/plain"})
 Returns an tiny-etag instance. Cache TTL concerns do not spread with a notification.
 
 ### create(arg = ""[, mimetype = "text/plain"])
@@ -74,6 +76,11 @@ cache in front of application responses, disqualifying on `private` is the
 safe choice.
 
 Responses are also disqualified when `max-age=0` or `s-maxage=0` is present.
+
+## Documentation
+
+- [API Reference](https://github.com/avoidwork/tiny-etag/blob/master/docs/API.md) — full parameter and return documentation for the factory and every ETag method
+- [Architecture](https://github.com/avoidwork/tiny-etag/blob/master/docs/ARCHITECTURE.md) — module structure, request pipeline, cache key derivation, conditional request evaluation, security considerations, and design decisions
 
 ## License
 Copyright (c) 2023 Jason Mulligan
