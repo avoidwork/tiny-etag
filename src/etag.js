@@ -105,6 +105,25 @@ export class ETag {
 	}
 
 	/**
+	 * Checks whether a cached entry is stale based on its Expires
+	 * header, per RFC 9111 section 4.2.1. A response with Expires in
+	 * the past is stale and must not be served without revalidation.
+	 * @param {object} cached - The cached entry
+	 * @returns {boolean} True if the entry is stale
+	 */
+	stale(cached) {
+		const expires = cached?.headers?.[EXPIRES];
+
+		if (expires === void 0) {
+			return false;
+		}
+
+		const when = Date.parse(expires);
+
+		return Number.isNaN(when) === false && when <= Date.now();
+	}
+
+	/**
 	 * Matches an If-None-Match header value against a cached etag,
 	 * supporting comma-separated lists, the wildcard, and weak
 	 * comparison per RFC 9110 section 8.8.3.2.
@@ -242,6 +261,7 @@ export class ETag {
 				cached !== void 0 &&
 				ETAG in cached &&
 				RANGE in req.headers === false &&
+				this.stale(cached) === false &&
 				(this.matches(req.headers[IF_NONE_MATCH], cached.etag) ||
 					this.notModifiedSince(req, cached))
 			) {
