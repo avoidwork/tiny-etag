@@ -54,6 +54,8 @@ const STRING = "string";
 // Headers always included in the cache key, regardless of Vary,
 // to prevent cross-user cache leakage on authenticated routes
 const DEFAULT_VARY_HEADERS = ["authorization", "cookie"];
+// Maximum allowed skew into the future for If-Modified-Since (5 years in ms)
+const MAX_FUTURE_SKEW = 157680000000;
 
 /**
  * ETag cache for express.js API compatible routers. Generates and
@@ -218,7 +220,18 @@ class ETag {
 
 		const since = Date.parse(header);
 
-		return Number.isNaN(since) === false && cached.timestamp * INT_1000 <= since;
+		if (Number.isNaN(since)) {
+			return false;
+		}
+
+		// Reject dates more than five years in the future: a crafted
+		// far-future If-Modified-Since would otherwise cause spurious
+		// 304s for any cached entry.
+		if (since > Date.now() + MAX_FUTURE_SKEW) {
+			return false;
+		}
+
+		return cached.timestamp * INT_1000 <= since;
 	}
 
 	/**

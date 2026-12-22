@@ -22,6 +22,7 @@ import {
 	INT_304,
 	INT_DEFAULT_CACHE,
 	MAX_AGE_0,
+	MAX_FUTURE_SKEW,
 	MAX_HEADER_SIZE,
 	NO_CACHE,
 	NO_STORE,
@@ -197,7 +198,18 @@ export class ETag {
 
 		const since = Date.parse(header);
 
-		return Number.isNaN(since) === false && cached.timestamp * INT_1000 <= since;
+		if (Number.isNaN(since)) {
+			return false;
+		}
+
+		// Reject dates more than five years in the future: a crafted
+		// far-future If-Modified-Since would otherwise cause spurious
+		// 304s for any cached entry.
+		if (since > Date.now() + MAX_FUTURE_SKEW) {
+			return false;
+		}
+
+		return cached.timestamp * INT_1000 <= since;
 	}
 
 	/**

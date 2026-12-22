@@ -891,3 +891,31 @@ describe("Host header validation", () => {
 		assert.throws(() => etagStore.parse(req), /Unable to determine request host/);
 	});
 });
+
+describe("If-Modified-Since future bound", () => {
+	it("Should reject a far-future If-Modified-Since date", () => {
+		const future = new Date(Date.now() + 6 * 365 * 24 * 60 * 60 * 1000).toUTCString();
+
+		assert.strictEqual(
+			etagStore.notModifiedSince(
+				{ headers: { "if-modified-since": future } },
+				{ timestamp: Math.floor(Date.now() / 1000) },
+			),
+			false,
+			"Far-future dates should be rejected",
+		);
+	});
+
+	it("Should accept a date within the allowed skew", () => {
+		const nearFuture = new Date(Date.now() + 60 * 1000).toUTCString();
+
+		assert.strictEqual(
+			etagStore.notModifiedSince(
+				{ headers: { "if-modified-since": nearFuture } },
+				{ timestamp: Math.floor(Date.now() / 1000) - 120 },
+			),
+			true,
+			"Dates within the skew should be accepted",
+		);
+	});
+});

@@ -43,3 +43,5 @@ export const STRING = "string";
 // Headers always included in the cache key, regardless of Vary,
 // to prevent cross-user cache leakage on authenticated routes
 export const DEFAULT_VARY_HEADERS = ["authorization", "cookie"];
+// Maximum allowed skew into the future for If-Modified-Since (5 years in ms)
+export const MAX_FUTURE_SKEW = 157680000000;
