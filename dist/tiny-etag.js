@@ -296,9 +296,20 @@ class ETag {
 	}
 
 	/**
+	 * Validates an etag against the quoted-string or weak-quoted-string
+	 * grammar from RFC 9110 section 8.8.3.2.
+	 * @param {string} arg - The etag to validate
+	 * @returns {boolean} True if the etag is well-formed
+	 */
+	validEtag(arg) {
+		return typeof arg === STRING && /^(W\/)?"[^"]*"$/.test(arg);
+	}
+
+	/**
 	 * Registers a cacheable response under the given key. Skips
-	 * non-cloneable header values and stale entries (when a newer
-	 * entry was registered while this response was in flight).
+	 * non-cloneable header values, malformed etags, and stale entries
+	 * (when a newer entry was registered while this response was in
+	 * flight).
 	 * @param {string} key - The cache key
 	 * @param {object} arg - The response state to cache
 	 * @param {string} arg.etag - The response etag
@@ -308,6 +319,12 @@ class ETag {
 	 * @returns {ETag} This instance, for chaining
 	 */
 	register(key, arg) {
+		// Skip caching for malformed etags: RFC 9110 section 8.8.3.2
+		// requires etags to be quoted strings or weak-quoted strings.
+		if (this.validEtag(arg.etag) === false) {
+			return this;
+		}
+
 		let state;
 
 		try {
