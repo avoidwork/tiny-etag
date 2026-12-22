@@ -757,3 +757,34 @@ describe("Expires staleness", () => {
 		assert.strictEqual(etagStore.stale({ headers: { expires: "not-a-date" } }), false);
 	});
 });
+
+describe("Revalidation headers", () => {
+	it("Should build If-None-Match from the cached etag", () => {
+		const headers = etagStore.revalidate({ etag: etagStoreValue, headers: {} });
+
+		assert.strictEqual(headers["if-none-match"], etagStoreValue);
+	});
+
+	it("Should include If-Modified-Since when last-modified is cached", () => {
+		const lastModified = new Date().toUTCString(),
+			headers = etagStore.revalidate({
+				etag: etagStoreValue,
+				headers: { "last-modified": lastModified },
+			});
+
+		assert.strictEqual(headers["if-none-match"], etagStoreValue);
+		assert.strictEqual(headers["if-modified-since"], lastModified);
+	});
+
+	it("Should omit If-Modified-Since when last-modified is absent", () => {
+		const headers = etagStore.revalidate({ etag: etagStoreValue, headers: {} });
+
+		assert.strictEqual(headers["if-modified-since"], void 0);
+	});
+
+	it("Should omit If-None-Match when the cached entry has no etag", () => {
+		const headers = etagStore.revalidate({ headers: {} });
+
+		assert.strictEqual(headers["if-none-match"], void 0);
+	});
+});

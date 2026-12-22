@@ -143,6 +143,31 @@ class ETag {
 	}
 
 	/**
+	 * Builds a conditional revalidation request from a cached entry,
+	 * attaching If-None-Match (and If-Modified-Since when available)
+	 * so the origin can confirm the entry is still fresh. Per RFC 9111
+	 * section 5.2.2.1, a stale entry must be successfully revalidated
+	 * before reuse when must-revalidate is present.
+	 * @param {object} cached - The cached entry
+	 * @returns {object} Headers to attach to a revalidation request
+	 */
+	revalidate(cached) {
+		const headers = {};
+
+		if (ETAG in cached) {
+			headers[IF_NONE_MATCH] = cached.etag;
+		}
+
+		const lastModified = cached.headers?.["last-modified"];
+
+		if (lastModified !== void 0) {
+			headers[IF_MODIFIED_SINCE] = lastModified;
+		}
+
+		return headers;
+	}
+
+	/**
 	 * Matches an If-None-Match header value against a cached etag,
 	 * supporting comma-separated lists, the wildcard, and weak
 	 * comparison per RFC 9110 section 8.8.3.2.
