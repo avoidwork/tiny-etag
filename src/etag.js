@@ -6,6 +6,7 @@ import {
 	CONTENT_LOCATION,
 	CONTENT_TYPE,
 	DATE,
+	DEFAULT_VARY_HEADERS,
 	EMPTY,
 	ETAG,
 	EXPIRES,
@@ -44,9 +45,10 @@ export class ETag {
 	 * @param {number} cacheTTL - Cache entry time-to-live in milliseconds (0 = no expiry)
 	 * @param {string} mimetype - Default mimetype used when hashing bodies
 	 */
-	constructor(cacheSize, cacheTTL, mimetype) {
+	constructor(cacheSize, cacheTTL, mimetype, varyHeaders = DEFAULT_VARY_HEADERS) {
 		this.cache = lru(cacheSize, cacheTTL);
 		this.mimetype = mimetype;
+		this.varyHeaders = varyHeaders;
 		this.sequence = 0;
 		// Bind here so the middleware works whether the instance is
 		// created via the etag() factory or directly with new ETag().
@@ -238,7 +240,12 @@ export class ETag {
 				? [headers.accept]
 				: vary.split(",").map((name) => headers[name.trim().toLowerCase()] ?? EMPTY);
 
-		return this.hash(uri, dimensions.join(","));
+		// Always include the configured vary headers (e.g. authorization,
+		// cookie) so authenticated content is never served across users
+		// when the application forgets to set Vary.
+		const always = this.varyHeaders.map((name) => headers[name] ?? EMPTY);
+
+		return this.hash(uri, [...dimensions, ...always].join(","));
 	}
 
 	/**
@@ -457,6 +464,7 @@ export function etag({
 	cacheSize = INT_DEFAULT_CACHE,
 	cacheTTL = INT_0,
 	mimetype = TEXT_PLAIN,
+	varyHeaders = DEFAULT_VARY_HEADERS,
 } = {}) {
-	return new ETag(cacheSize, cacheTTL, mimetype);
+	return new ETag(cacheSize, cacheTTL, mimetype, varyHeaders);
 }
