@@ -687,3 +687,47 @@ describe("Etag format validation", () => {
 		assert.strictEqual(store.cache.get(key), void 0, "Should not cache a malformed etag");
 	});
 });
+
+describe("If-Range evaluation", () => {
+	it("Should return false when If-Range is absent", () => {
+		assert.strictEqual(etagStore.rangeValid({ headers: {} }, { etag: etagStoreValue }), false);
+	});
+
+	it("Should return false when cached is undefined", () => {
+		assert.strictEqual(
+			etagStore.rangeValid({ headers: { "if-range": etagStoreValue } }, void 0),
+			false,
+		);
+	});
+
+	it("Should return false when cached has no etag", () => {
+		assert.strictEqual(
+			etagStore.rangeValid({ headers: { "if-range": etagStoreValue } }, {}),
+			false,
+		);
+	});
+
+	it("Should return true when If-Range matches the cached etag", () => {
+		assert.strictEqual(
+			etagStore.rangeValid({ headers: { "if-range": etagStoreValue } }, { etag: etagStoreValue }),
+			true,
+		);
+	});
+
+	it("Should return true for a weak If-Range match", () => {
+		assert.strictEqual(
+			etagStore.rangeValid(
+				{ headers: { "if-range": `W/${etagStoreValue}` } },
+				{ etag: etagStoreValue },
+			),
+			true,
+		);
+	});
+
+	it("Should return false when If-Range does not match", () => {
+		assert.strictEqual(
+			etagStore.rangeValid({ headers: { "if-range": '"other"' } }, { etag: etagStoreValue }),
+			false,
+		);
+	});
+});

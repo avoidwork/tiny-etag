@@ -32,6 +32,7 @@ const HEAD = "HEAD";
 const FINISH = "finish";
 // Request headers that affect ETag matching
 const RANGE = "range";
+const IF_RANGE = "if-range";
 const IF_NONE_MATCH = "if-none-match";
 const IF_MODIFIED_SINCE = "if-modified-since";
 // Empty string sentinel
@@ -163,6 +164,25 @@ class ETag {
 		const since = Date.parse(header);
 
 		return Number.isNaN(since) === false && cached.timestamp * INT_1000 <= since;
+	}
+
+	/**
+	 * Checks whether a Range request's If-Range validator matches the
+	 * cached etag, per RFC 9110 section 13.1.5. When If-Range is
+	 * present and matches, the server may serve a 206 partial response;
+	 * when it does not match, the server must serve a full 200.
+	 * @param {object} req - The request object
+	 * @param {object} cached - The cached entry
+	 * @returns {boolean} True if the If-Range validator matches the cached etag
+	 */
+	rangeValid(req, cached) {
+		const header = req.headers[IF_RANGE];
+
+		if (header === void 0 || cached === void 0 || ETAG in cached === false) {
+			return false;
+		}
+
+		return this.weakEqual(header, cached.etag);
 	}
 
 	/**

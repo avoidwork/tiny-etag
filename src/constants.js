@@ -25,6 +25,7 @@ export const HEAD = "HEAD";
 export const FINISH = "finish";
 // Request headers that affect ETag matching
 export const RANGE = "range";
+export const IF_RANGE = "if-range";
 export const IF_NONE_MATCH = "if-none-match";
 export const IF_MODIFIED_SINCE = "if-modified-since";
 // Empty string sentinel
