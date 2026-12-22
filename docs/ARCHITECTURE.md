@@ -12,42 +12,19 @@ The `ETag` class carries all cache state and logic. The `etag()` factory is a th
 
 ## Request Pipeline
 
-The middleware processes requests through this decision tree:
+The middleware processes requests through this flow:
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                  middleware(req, res, next)                  │
-└─────────────────────┬───────────────────────────────────────┘
-                      │
-                      ▼
-        ┌─────────────────────────────┐
-        │  safe method (GET or HEAD)? │
-        └───────────┬─────────────────┘
-                    │
-         ┌──────────┴──────────┐
-         │                     │
-         ▼                     ▼
-    ┌─────────┐         ┌─────────────────────┐
-    │ next()  │         │  Derive cache key   │
-    │ passthru│         │  (URI + Vary dims)  │
-    └─────────┘         └──────────┬──────────┘
-                                   │
-                    ┌──────────────┴──────────────┐
-                    │                             │
-                    ▼                             ▼
-            ┌─────────────┐              ┌─────────────────┐
-            │ Cache hit?  │              │ Register on     │
-            │             │              │ finish handler  │
-            └──────┬──────┘              └─────────────────┘
-                   │
-         ┌─────────┴─────────┐
-         │                   │
-         ▼                   ▼
-   ┌──────────┐        ┌──────────┐
-   │ 304 path │        │ next()   │
-   │ (fresh,  │        │ passthru │
-   │  matched)│        └──────────┘
-   └──────────┘
+```mermaid
+flowchart TD
+    A[middleware(req, res, next)] --> B{safe method?<br/>GET or HEAD}
+    B -->|no| C[next() passthru]
+    B -->|yes| D[Derive cache key<br/>URI + Vary dims]
+    D --> E{Cache hit?}
+    E -->|no| F[next() passthru]
+    E -->|yes| G{Fresh and matched?}
+    G -->|no| F
+    G -->|yes| H[304 path]
+    D --> I[Register on finish handler]
 ```
 
 ## Cache Key Derivation
