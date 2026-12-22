@@ -11,6 +11,7 @@ import {
 	EXPIRES,
 	FINISH,
 	GET,
+	HEAD,
 	IF_NONE_MATCH,
 	INT_0,
 	INT_1000,
@@ -121,14 +122,14 @@ export class ETag {
 	}
 
 	/**
-	 * Express middleware that caches GET responses and serves 304
-	 * Not Modified for matching conditional requests.
+	 * Express middleware that caches GET and HEAD responses and serves
+	 * 304 Not Modified for matching conditional requests.
 	 * @param {object} req - The request object
 	 * @param {object} res - The response object
 	 * @param {function} next - The next middleware function
 	 */
 	middleware(req, res, next) {
-		if (req.method === GET) {
+		if (req.method === GET || req.method === HEAD) {
 			const uri = (req.parsed || this.parse(req)).href,
 				key = this.hash(uri, req.headers.accept),
 				cached = this.cache.get(key);

@@ -21,6 +21,7 @@ export const INT_304 = 304;
 export const INT_1000 = 1000;
 // HTTP method and event names
 export const GET = "GET";
+export const HEAD = "HEAD";
 export const FINISH = "finish";
 // Request headers that affect ETag matching
 export const RANGE = "range";
