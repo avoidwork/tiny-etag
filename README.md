@@ -58,6 +58,23 @@ Adds `url` to the `cache`
 ### valid(headers)
 Returns a `Boolean` indicating if caching is valid based on `cache-control`
 
+## Cache-Control Interpretation
+
+This middleware treats `no-cache` as equivalent to `no-store` — a response
+containing either directive is never cached. This is **stricter than RFC 9111
+section 5.2.2 requires**, which allows `no-cache` entries to be stored and
+served after revalidation. The stricter interpretation is a deliberate
+simplification: this middleware has no revalidation path, so honoring
+`no-cache` as "revalidate before reuse" would require implementing one.
+
+Similarly, `private` disqualifies a response from caching regardless of cache
+type. Per RFC 9111 section 5.2.2.6, `private` only restricts *shared* caches;
+a private cache may store it. Since this middleware operates as a shared
+cache in front of application responses, disqualifying on `private` is the
+safe choice.
+
+Responses are also disqualified when `max-age=0` or `s-maxage=0` is present.
+
 ## License
 Copyright (c) 2023 Jason Mulligan
 Licensed under the BSD-3 license
