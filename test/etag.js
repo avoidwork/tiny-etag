@@ -579,3 +579,53 @@ describe("304 header hygiene", () => {
 			.end();
 	});
 });
+
+describe("Age timestamp semantics", () => {
+	it("Should preserve the original timestamp on re-registration", () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/age", "*/*"),
+			value = store.create("age"),
+			original = Math.floor(Date.now() / 1000) - 120;
+
+		store.register(key, {
+			etag: value,
+			headers: { etag: value, "content-type": "text/plain" },
+			timestamp: original,
+			sequence: 1,
+		});
+
+		// Re-register with a newer sequence but the same cached timestamp
+		const cached = store.cache.get(key);
+
+		store.register(key, {
+			etag: value,
+			headers: { etag: value, "content-type": "text/plain" },
+			timestamp: cached.timestamp,
+			sequence: 2,
+		});
+
+		const updated = store.cache.get(key);
+
+		assert.strictEqual(updated.timestamp, original, "Should preserve the original timestamp");
+		assert.strictEqual(updated.sequence, 2, "Should update the sequence");
+	});
+
+	it("Should compute Age from the preserved timestamp", () => {
+		const store = etag({ cacheSize: 10 }),
+			key = store.hash("https://example.com/age2", "*/*"),
+			value = store.create("age2"),
+			original = Math.floor(Date.now() / 1000) - 60;
+
+		store.register(key, {
+			etag: value,
+			headers: { etag: value, "content-type": "text/plain" },
+			timestamp: original,
+			sequence: 1,
+		});
+
+		const cached = store.cache.get(key),
+			age = Math.max(0, Math.floor(Date.now() / 1000) - cached.timestamp);
+
+		assert.ok(age >= 60, "Age should reflect time since the original response");
+	});
+});

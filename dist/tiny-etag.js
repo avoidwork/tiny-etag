@@ -216,6 +216,10 @@ class ETag {
 					this.register(entryKey, {
 						etag: headers.etag,
 						headers: headers,
+						// Age is the time the response has been in the cache
+						// (RFC 9111 section 5.1): preserve the original
+						// response's timestamp so re-registration does not
+						// reset the clock.
 						timestamp: cached ? cached.timestamp : Math.floor(Date.now() / INT_1000),
 						sequence: ++this.sequence,
 					});
@@ -236,6 +240,7 @@ class ETag {
 				// section 15.4.5.
 				delete headers["content-length"];
 				headers.date = new Date().toUTCString();
+				// Age is clamped to non-negative per RFC 9111 section 5.1.
 				headers.age = Math.max(INT_0, Math.floor(Date.now() / INT_1000) - cached.timestamp);
 				res.removeHeader(CACHE_CONTROL);
 				res.status(INT_304);
