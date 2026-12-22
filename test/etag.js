@@ -553,3 +553,29 @@ describe("If-Modified-Since handling", () => {
 		);
 	});
 });
+
+describe("304 header hygiene", () => {
+	it("Should not replay content-length on a 304", async () => {
+		await httptest({ url: "http://127.0.0.1:8001/" })
+			.etags()
+			.expectStatus(304)
+			.expectHeader("content-length", void 0)
+			.expectBody(/^$/)
+			.end();
+	});
+
+	it("Should carry a current date on a 304", async () => {
+		const before = Date.now();
+
+		await httptest({ url: "http://127.0.0.1:8001/" })
+			.etags()
+			.expectStatus(304)
+			.expectHeader("date", (value) => {
+				const parsed = Date.parse(value);
+
+				return parsed >= before - 1000;
+			})
+			.expectBody(/^$/)
+			.end();
+	});
+});

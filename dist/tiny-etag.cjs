@@ -238,6 +238,11 @@ class ETag {
 			) {
 				const headers = structuredClone(cached.headers);
 
+				// A 304 must not describe the (absent) representation:
+				// strip content-length and refresh date per RFC 9110
+				// section 15.4.5.
+				delete headers["content-length"];
+				headers.date = new Date().toUTCString();
 				headers.age = Math.max(INT_0, Math.floor(Date.now() / INT_1000) - cached.timestamp);
 				res.removeHeader(CACHE_CONTROL);
 				res.status(INT_304);
