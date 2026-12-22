@@ -50,6 +50,7 @@ class ETag {
 	constructor(cacheSize, cacheTTL, mimetype) {
 		this.cache = tinyLru.lru(cacheSize, cacheTTL);
 		this.mimetype = mimetype;
+		this.sequence = 0;
 	}
 
 	create(arg = EMPTY, mimetype = this.mimetype) {
@@ -111,6 +112,7 @@ class ETag {
 						etag: headers.etag,
 						headers: headers,
 						timestamp: cached ? cached.timestamp : Math.floor(Date.now() / INT_1000),
+						sequence: ++this.sequence,
 					});
 				}
 			});
@@ -152,6 +154,15 @@ class ETag {
 		} catch {
 			// Non-cloneable header values (functions, symbols, class instances)
 			// must not crash the finish handler; skip caching instead.
+			return this;
+		}
+
+		// Guard against the concurrent-request race: if a newer entry was
+		// registered while this response was in flight, do not overwrite it
+		// with stale headers.
+		const current = this.cache.get(key);
+
+		if (current !== void 0 && current.sequence > state.sequence) {
 			return this;
 		}
 
